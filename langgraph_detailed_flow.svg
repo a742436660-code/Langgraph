@@ -1,0 +1,246 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1300" viewBox="0 0 1600 1300" role="img" aria-labelledby="title desc">
+  <title id="title">气象资料智能分析助手 LangGraph 版详细流程图</title>
+  <desc id="desc">展示 FastAPI /chat 入口、LangGraph StateGraph 编排、复用业务服务、数据库持久化、DeepSeek 生成回答以及返回 artifacts 的完整流程。</desc>
+
+  <defs>
+    <style>
+      .bg { fill: #f7f8fb; }
+      .title { font: 700 30px "Microsoft YaHei", "Noto Sans SC", Arial, sans-serif; fill: #152238; }
+      .subtitle { font: 400 15px "Microsoft YaHei", "Noto Sans SC", Arial, sans-serif; fill: #5b6472; }
+      .section-title { font: 700 17px "Microsoft YaHei", "Noto Sans SC", Arial, sans-serif; fill: #27364a; }
+      .label { font: 700 15px "Microsoft YaHei", "Noto Sans SC", Arial, sans-serif; fill: #172033; }
+      .text { font: 400 13px "Microsoft YaHei", "Noto Sans SC", Arial, sans-serif; fill: #2e3b4e; }
+      .tiny { font: 400 12px "Microsoft YaHei", "Noto Sans SC", Arial, sans-serif; fill: #536173; }
+      .code { font: 500 12px Consolas, "Microsoft YaHei", monospace; fill: #2b3748; }
+      .band { fill: #ffffff; stroke: #d8dee9; stroke-width: 1.2; }
+      .new { fill: #fff5e6; stroke: #f0a640; stroke-width: 1.6; }
+      .graph { fill: #eef6ff; stroke: #5b9be6; stroke-width: 1.6; }
+      .service { fill: #eaf8f0; stroke: #4fb577; stroke-width: 1.6; }
+      .storage { fill: #f0ecff; stroke: #8c72db; stroke-width: 1.6; }
+      .external { fill: #eef2f7; stroke: #7d8794; stroke-width: 1.6; }
+      .warning { fill: #fff0f0; stroke: #dc6b6b; stroke-width: 1.6; }
+      .merge { fill: #f7fbff; stroke: #9bbbe5; stroke-width: 1.4; }
+      .arrow { fill: none; stroke: #536173; stroke-width: 1.8; marker-end: url(#arrow); }
+      .arrow-blue { fill: none; stroke: #2f74c0; stroke-width: 2.2; marker-end: url(#arrow-blue); }
+      .arrow-green { fill: none; stroke: #29935a; stroke-width: 2.0; marker-end: url(#arrow-green); }
+      .arrow-dashed { fill: none; stroke: #7d8794; stroke-width: 1.6; stroke-dasharray: 7 6; marker-end: url(#arrow); }
+    </style>
+
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#536173"/>
+    </marker>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#2f74c0"/>
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#29935a"/>
+    </marker>
+
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#24364f" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+
+  <rect class="bg" x="0" y="0" width="1600" height="1300"/>
+
+  <text class="title" x="56" y="58">气象资料智能分析助手：LangGraph + DeepSeek 版详细流程图</text>
+  <text class="subtitle" x="56" y="88">Dify 里的工作流编排被迁移到本地 FastAPI + LangGraph；原有解析、评估、案例检索、报告上下文等业务服务继续复用。</text>
+
+  <!-- Top level containers -->
+  <rect class="band" x="40" y="118" width="276" height="330" rx="12" filter="url(#shadow)"/>
+  <text class="section-title" x="64" y="148">1. 输入来源</text>
+
+  <rect class="band" x="352" y="118" width="276" height="330" rx="12" filter="url(#shadow)"/>
+  <text class="section-title" x="376" y="148">2. FastAPI 层</text>
+
+  <rect class="band" x="664" y="118" width="276" height="330" rx="12" filter="url(#shadow)"/>
+  <text class="section-title" x="688" y="148">3. Graph Service</text>
+
+  <rect class="band" x="976" y="118" width="276" height="330" rx="12" filter="url(#shadow)"/>
+  <text class="section-title" x="1000" y="148">4. 配置和模型</text>
+
+  <rect class="band" x="1288" y="118" width="272" height="330" rx="12" filter="url(#shadow)"/>
+  <text class="section-title" x="1312" y="148">5. 返回结果</text>
+
+  <!-- Input -->
+  <rect class="external" x="64" y="174" width="228" height="96" rx="8"/>
+  <text class="label" x="84" y="202">用户 / API Client</text>
+  <text class="text" x="84" y="228">调用 POST /chat</text>
+  <text class="tiny" x="84" y="250">浏览器、脚本、前端或接口测试工具</text>
+
+  <rect class="external" x="64" y="296" width="228" height="116" rx="8"/>
+  <text class="label" x="84" y="324">ChatPayload</text>
+  <text class="code" x="84" y="350">message, session_id, user_id</text>
+  <text class="code" x="84" y="372">path/content/file_name</text>
+  <text class="code" x="84" y="394">observed/forecast/metrics</text>
+
+  <!-- FastAPI -->
+  <rect class="new" x="376" y="174" width="228" height="96" rx="8"/>
+  <text class="label" x="396" y="202">routes.py</text>
+  <text class="code" x="396" y="228">@router.post("/chat")</text>
+  <text class="tiny" x="396" y="250">统一入口，替代 Dify 工作流入口</text>
+
+  <rect class="new" x="376" y="296" width="228" height="116" rx="8"/>
+  <text class="label" x="396" y="324">依赖注入</text>
+  <text class="text" x="396" y="350">get_db()</text>
+  <text class="text" x="396" y="372">get_chat_service()</text>
+  <text class="tiny" x="396" y="394">复用 SQLAlchemy 会话</text>
+
+  <!-- Graph Service -->
+  <rect class="new" x="688" y="174" width="228" height="116" rx="8"/>
+  <text class="label" x="708" y="202">ChatGraphService.invoke()</text>
+  <text class="text" x="708" y="228">生成/沿用 session_id</text>
+  <text class="text" x="708" y="250">ChatPayload → state</text>
+  <text class="text" x="708" y="272">初始化 messages/artifacts</text>
+
+  <rect class="graph" x="688" y="316" width="228" height="96" rx="8"/>
+  <text class="label" x="708" y="344">StateGraph.compile()</text>
+  <text class="text" x="708" y="370">checkpointer: InMemorySaver</text>
+  <text class="tiny" x="708" y="392">thread_id = session_id</text>
+
+  <!-- Config -->
+  <rect class="storage" x="1000" y="174" width="228" height="116" rx="8"/>
+  <text class="label" x="1020" y="202">DeepSeek .env</text>
+  <text class="code" x="1020" y="228">.env or METEO_LLM_ENV_FILE</text>
+  <text class="code" x="1020" y="250">SPARK_KEY / SPARK_URL</text>
+  <text class="tiny" x="1020" y="272">只读取，不复制 API key</text>
+
+  <rect class="external" x="1000" y="316" width="228" height="96" rx="8"/>
+  <text class="label" x="1020" y="344">ChatOpenAI</text>
+  <text class="code" x="1020" y="370">model=deepseek-v4-flash</text>
+  <text class="tiny" x="1020" y="392">DeepSeek OpenAI-compatible API</text>
+
+  <!-- Return -->
+  <rect class="new" x="1312" y="174" width="224" height="96" rx="8"/>
+  <text class="label" x="1332" y="202">answer</text>
+  <text class="text" x="1332" y="228">DeepSeek 生成的中文回答</text>
+  <text class="tiny" x="1332" y="250">面向用户展示</text>
+
+  <rect class="new" x="1312" y="296" width="224" height="116" rx="8"/>
+  <text class="label" x="1332" y="324">artifacts</text>
+  <text class="code" x="1332" y="350">parse_result_id / evaluation_id</text>
+  <text class="code" x="1332" y="372">case_results / report_id</text>
+  <text class="code" x="1332" y="394">llm_context</text>
+
+  <!-- Arrows top -->
+  <path class="arrow-blue" d="M292 222 L376 222"/>
+  <path class="arrow-blue" d="M604 222 L688 222"/>
+  <path class="arrow-blue" d="M916 365 L1000 365"/>
+  <path class="arrow-blue" d="M1228 365 L1312 222"/>
+
+  <!-- StateGraph big container -->
+  <rect class="band" x="64" y="500" width="1472" height="560" rx="14" filter="url(#shadow)"/>
+  <text class="section-title" x="88" y="532">6. LangGraph StateGraph 详细流程</text>
+  <text class="subtitle" x="88" y="558">所有节点共享 MeteoGraphState：message、route、文件输入、评估输入、case_results、llm_context、artifacts、answer。</text>
+
+  <!-- Graph nodes -->
+  <polygon class="graph" points="720,600 840,670 720,740 600,670"/>
+  <text class="label" x="655" y="660">route_intent</text>
+  <text class="tiny" x="643" y="684">判断用户输入类型</text>
+
+  <rect class="graph" x="168" y="628" width="250" height="112" rx="8"/>
+  <text class="label" x="190" y="658">文件分析分支</text>
+  <text class="code" x="190" y="684">path 或 content 存在</text>
+  <text class="text" x="190" y="708">→ ingest_file</text>
+
+  <rect class="graph" x="1022" y="628" width="250" height="112" rx="8"/>
+  <text class="label" x="1044" y="658">预报评估分支</text>
+  <text class="code" x="1044" y="684">observed + forecast 存在</text>
+  <text class="text" x="1044" y="708">→ evaluate</text>
+
+  <rect class="graph" x="595" y="804" width="250" height="100" rx="8"/>
+  <text class="label" x="617" y="834">通用问答分支</text>
+  <text class="text" x="617" y="860">无文件、无评估数组</text>
+  <text class="text" x="617" y="882">→ search_cases</text>
+
+  <path class="arrow-blue" d="M688 316 C650 430 690 500 710 600"/>
+  <path class="arrow-blue" d="M600 670 L418 684"/>
+  <path class="arrow-blue" d="M840 670 L1022 684"/>
+  <path class="arrow-blue" d="M720 740 L720 804"/>
+
+  <!-- File internal service -->
+  <rect class="service" x="150" y="790" width="286" height="172" rx="8"/>
+  <text class="label" x="172" y="820">FileIngestService</text>
+  <text class="text" x="172" y="846">1. 检测文件类型</text>
+  <text class="text" x="172" y="870">2. MICAPS / NetCDF 解析</text>
+  <text class="text" x="172" y="894">3. 文件去重和入库</text>
+  <text class="text" x="172" y="918">4. parse_result + case + memory</text>
+  <text class="code" x="172" y="942">route → micaps / netcdf</text>
+  <path class="arrow-green" d="M293 740 L293 790"/>
+
+  <!-- Evaluation internal service -->
+  <rect class="service" x="1004" y="790" width="286" height="172" rx="8"/>
+  <text class="label" x="1026" y="820">EvaluationService</text>
+  <text class="text" x="1026" y="846">1. 计算 MAE / RMSE / CORR / TS</text>
+  <text class="text" x="1026" y="870">2. 保存 evaluation_run</text>
+  <text class="text" x="1026" y="894">3. 创建历史案例</text>
+  <text class="text" x="1026" y="918">4. 更新 last_threshold 记忆</text>
+  <text class="code" x="1026" y="942">route = evaluation</text>
+  <path class="arrow-green" d="M1147 740 L1147 790"/>
+
+  <!-- Case search merge -->
+  <rect class="merge" x="557" y="960" width="326" height="86" rx="8"/>
+  <text class="label" x="584" y="992">search_cases</text>
+  <text class="text" x="584" y="1018">CaseSearchService 搜索历史案例</text>
+  <text class="tiny" x="584" y="1038">输入 query + session/user + case_type</text>
+  <path class="arrow-green" d="M436 876 C495 878 515 958 557 1003"/>
+  <path class="arrow-blue" d="M720 904 L720 960"/>
+  <path class="arrow-green" d="M1004 876 C945 878 925 958 883 1003"/>
+
+  <!-- Context and generation -->
+  <rect class="merge" x="963" y="1014" width="326" height="130" rx="8"/>
+  <text class="label" x="990" y="1046">build_context</text>
+  <text class="text" x="990" y="1072">ReportContextService 组装上下文</text>
+  <text class="text" x="990" y="1096">micaps / nc / evaluation 三类报告</text>
+  <text class="tiny" x="990" y="1120">输出 llm_context + report_id</text>
+  <path class="arrow-blue" d="M883 1003 C920 1003 930 1078 963 1078"/>
+
+  <rect class="external" x="1312" y="1014" width="224" height="130" rx="8"/>
+  <text class="label" x="1332" y="1046">generate_answer</text>
+  <text class="text" x="1332" y="1072">SystemPrompt 约束中文回答</text>
+  <text class="text" x="1332" y="1096">只用结构化事实和知识引用</text>
+  <text class="tiny" x="1332" y="1120">调用 DeepSeek</text>
+  <path class="arrow-blue" d="M1289 1078 L1312 1078"/>
+  <path class="arrow-blue" d="M1424 1014 C1424 760 1424 412 1424 412"/>
+
+  <!-- Business services and storage -->
+  <rect class="band" x="64" y="1100" width="1472" height="150" rx="14" filter="url(#shadow)"/>
+  <text class="section-title" x="88" y="1132">7. 复用旧项目的业务能力和持久化层</text>
+
+  <rect class="service" x="100" y="1160" width="248" height="62" rx="8"/>
+  <text class="label" x="120" y="1186">解析和计算</text>
+  <text class="tiny" x="120" y="1208">micaps.py / netcdf.py / metrics.py</text>
+
+  <rect class="service" x="386" y="1160" width="248" height="62" rx="8"/>
+  <text class="label" x="406" y="1186">业务服务</text>
+  <text class="tiny" x="406" y="1208">files / evaluations / cases / reports</text>
+
+  <rect class="storage" x="672" y="1160" width="248" height="62" rx="8"/>
+  <text class="label" x="692" y="1186">数据库表</text>
+  <text class="tiny" x="692" y="1208">sessions, files, parse_results, reports...</text>
+
+  <rect class="storage" x="958" y="1160" width="248" height="62" rx="8"/>
+  <text class="label" x="978" y="1186">Repositories</text>
+  <text class="tiny" x="978" y="1208">SQLAlchemy CRUD 和案例关键词检索</text>
+
+  <rect class="warning" x="1244" y="1160" width="248" height="62" rx="8"/>
+  <text class="label" x="1264" y="1186">旧接口仍保留</text>
+  <text class="tiny" x="1264" y="1208">/files/ingest, /evaluations, /reports/*</text>
+
+  <path class="arrow-dashed" d="M293 962 C250 1020 230 1100 224 1160"/>
+  <path class="arrow-dashed" d="M1147 962 C1080 1030 1070 1105 1082 1160"/>
+  <path class="arrow-dashed" d="M1126 1144 C1050 1165 930 1172 920 1188"/>
+
+  <!-- Legend -->
+  <rect x="56" y="1265" width="18" height="18" rx="3" class="new"/>
+  <text class="tiny" x="82" y="1279">新增 LangGraph / FastAPI 编排代码</text>
+  <rect x="318" y="1265" width="18" height="18" rx="3" class="graph"/>
+  <text class="tiny" x="344" y="1279">StateGraph 节点</text>
+  <rect x="488" y="1265" width="18" height="18" rx="3" class="service"/>
+  <text class="tiny" x="514" y="1279">复用的业务服务</text>
+  <rect x="676" y="1265" width="18" height="18" rx="3" class="storage"/>
+  <text class="tiny" x="702" y="1279">数据库 / 配置</text>
+  <rect x="870" y="1265" width="18" height="18" rx="3" class="external"/>
+  <text class="tiny" x="896" y="1279">外部调用或模型</text>
+</svg>

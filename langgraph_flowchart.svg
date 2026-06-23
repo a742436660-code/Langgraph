@@ -1,0 +1,220 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="2200" viewBox="0 0 1800 2200">
+  <defs>
+    <style>
+      .bg { fill: #f7f9fc; }
+      .title { font: 700 42px "Microsoft YaHei", "Segoe UI", sans-serif; fill: #172033; }
+      .subtitle { font: 400 22px "Microsoft YaHei", "Segoe UI", sans-serif; fill: #4d5a6f; }
+      .lane-title { font: 700 24px "Microsoft YaHei", "Segoe UI", sans-serif; fill: #23324d; }
+      .box-title { font: 700 22px "Microsoft YaHei", "Segoe UI", sans-serif; fill: #10213f; }
+      .box-text { font: 400 18px "Microsoft YaHei", "Segoe UI", sans-serif; fill: #26364f; }
+      .small { font: 400 16px "Microsoft YaHei", "Segoe UI", sans-serif; fill: #526176; }
+      .tag { font: 700 15px "Microsoft YaHei", "Segoe UI", sans-serif; fill: #ffffff; }
+      .lane { fill: #ffffff; stroke: #d8e0ed; stroke-width: 2; rx: 18; }
+      .api { fill: #e8f2ff; stroke: #5593d7; stroke-width: 2; rx: 14; }
+      .graph { fill: #eef8ef; stroke: #5aa364; stroke-width: 2; rx: 14; }
+      .service { fill: #fff6e5; stroke: #d99a22; stroke-width: 2; rx: 14; }
+      .db { fill: #f0ecff; stroke: #8069d6; stroke-width: 2; rx: 14; }
+      .llm { fill: #ffeef2; stroke: #d7657d; stroke-width: 2; rx: 14; }
+      .decision { fill: #fffde8; stroke: #c0aa1f; stroke-width: 2; }
+      .arrow { stroke: #56657a; stroke-width: 3; fill: none; marker-end: url(#arrow); }
+      .arrow-soft { stroke: #8995a6; stroke-width: 2.5; fill: none; marker-end: url(#arrow); }
+      .note { fill: #f2f5fa; stroke: #cfd8e6; stroke-width: 1.5; rx: 12; }
+    </style>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L9,3 L0,6 Z" fill="#56657a"/>
+    </marker>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#1d2a44" flood-opacity="0.14"/>
+    </filter>
+  </defs>
+
+  <rect class="bg" x="0" y="0" width="1800" height="2200"/>
+
+  <text class="title" x="80" y="82">Dify_langgraph 详细流程图</text>
+  <text class="subtitle" x="80" y="120">FastAPI 统一入口 + LangGraph 本地编排 + 原业务服务复用 + DeepSeek 最终回答</text>
+
+  <rect class="lane" x="60" y="170" width="520" height="1890" filter="url(#shadow)"/>
+  <rect class="lane" x="620" y="170" width="560" height="1890" filter="url(#shadow)"/>
+  <rect class="lane" x="1220" y="170" width="520" height="1890" filter="url(#shadow)"/>
+
+  <text class="lane-title" x="90" y="220">1. API 与请求层</text>
+  <text class="lane-title" x="650" y="220">2. LangGraph 编排层</text>
+  <text class="lane-title" x="1250" y="220">3. 复用服务、数据库与 LLM</text>
+
+  <!-- API lane -->
+  <rect class="api" x="115" y="275" width="390" height="118"/>
+  <text class="box-title" x="145" y="318">用户 / API 调用方</text>
+  <text class="box-text" x="145" y="352">发送问题、文件路径、评估数组</text>
+  <text class="small" x="145" y="376">例如 MICAPS、NetCDF、MAE/RMSE/TS</text>
+
+  <rect class="api" x="115" y="465" width="390" height="132"/>
+  <text class="box-title" x="145" y="508">FastAPI: POST /chat</text>
+  <text class="box-text" x="145" y="542">统一聊天入口</text>
+  <text class="small" x="145" y="568">位置: meteo_api/api/routes.py</text>
+
+  <rect class="api" x="115" y="665" width="390" height="166"/>
+  <text class="box-title" x="145" y="708">ChatPayload</text>
+  <text class="box-text" x="145" y="742">统一接收：</text>
+  <text class="small" x="145" y="770">message / session_id / user_id</text>
+  <text class="small" x="145" y="796">path / content / variable</text>
+  <text class="small" x="145" y="822">observed / forecast / knowledge_refs</text>
+
+  <rect class="api" x="115" y="900" width="390" height="148"/>
+  <text class="box-title" x="145" y="943">ChatGraphService.invoke()</text>
+  <text class="box-text" x="145" y="977">把 HTTP 请求转成 Graph State</text>
+  <text class="small" x="145" y="1005">没有 session_id 时生成 UUID</text>
+  <text class="small" x="145" y="1029">初始化 messages 和 artifacts</text>
+
+  <rect class="api" x="115" y="1810" width="390" height="128"/>
+  <text class="box-title" x="145" y="1852">/chat 响应</text>
+  <text class="box-text" x="145" y="1886">session_id / route / answer</text>
+  <text class="small" x="145" y="1914">artifacts 用于追踪中间产物</text>
+
+  <!-- Graph lane -->
+  <rect class="graph" x="700" y="275" width="400" height="122"/>
+  <text class="box-title" x="730" y="318">StateGraph</text>
+  <text class="box-text" x="730" y="352">LangGraph 本地工作流编排</text>
+  <text class="small" x="730" y="376">位置: meteo_api/graph/workflow.py</text>
+
+  <rect class="graph" x="700" y="460" width="400" height="126"/>
+  <text class="box-title" x="730" y="502">InMemorySaver</text>
+  <text class="box-text" x="730" y="536">LangGraph checkpoint</text>
+  <text class="small" x="730" y="562">thread_id = session_id</text>
+
+  <polygon class="decision" points="900,675 1095,765 900,855 705,765"/>
+  <text class="box-title" x="825" y="748">route_intent</text>
+  <text class="box-text" x="770" y="780">判断用户意图</text>
+  <text class="small" x="785" y="808">evaluation / file / general</text>
+
+  <rect class="graph" x="700" y="940" width="400" height="134"/>
+  <text class="box-title" x="730" y="982">ingest_file 节点</text>
+  <text class="box-text" x="730" y="1016">当请求包含 path 或 content</text>
+  <text class="small" x="730" y="1044">调用 FileIngestService</text>
+
+  <rect class="graph" x="700" y="1135" width="400" height="134"/>
+  <text class="box-title" x="730" y="1177">evaluate 节点</text>
+  <text class="box-text" x="730" y="1211">当请求包含 observed + forecast</text>
+  <text class="small" x="730" y="1239">调用 EvaluationService</text>
+
+  <rect class="graph" x="700" y="1325" width="400" height="126"/>
+  <text class="box-title" x="730" y="1367">search_cases 节点</text>
+  <text class="box-text" x="730" y="1401">检索历史案例</text>
+  <text class="small" x="730" y="1427">为回答提供轻量 RAG 参考</text>
+
+  <rect class="graph" x="700" y="1515" width="400" height="142"/>
+  <text class="box-title" x="730" y="1557">build_context 节点</text>
+  <text class="box-text" x="730" y="1591">构建 LLM 上下文</text>
+  <text class="small" x="730" y="1619">MICAPS / NetCDF / Evaluation / General</text>
+  <text class="small" x="730" y="1645">生成 report_id 和 llm_context</text>
+
+  <rect class="graph" x="700" y="1735" width="400" height="138"/>
+  <text class="box-title" x="730" y="1777">generate_answer 节点</text>
+  <text class="box-text" x="730" y="1811">组装 Prompt，调用 DeepSeek</text>
+  <text class="small" x="730" y="1839">只允许使用结构化事实，不编造数值</text>
+
+  <!-- Services lane -->
+  <rect class="service" x="1295" y="900" width="390" height="168"/>
+  <text class="box-title" x="1325" y="943">FileIngestService</text>
+  <text class="box-text" x="1325" y="977">识别文件类型、解析、入库</text>
+  <text class="small" x="1325" y="1005">复用: meteo_api/services/files.py</text>
+  <text class="small" x="1325" y="1031">调用 micaps.py / netcdf.py</text>
+
+  <rect class="service" x="1295" y="1130" width="390" height="150"/>
+  <text class="box-title" x="1325" y="1173">EvaluationService</text>
+  <text class="box-text" x="1325" y="1207">计算并保存评估结果</text>
+  <text class="small" x="1325" y="1235">MAE / RMSE / CORR / TS</text>
+  <text class="small" x="1325" y="1261">复用: meteo_api/metrics.py</text>
+
+  <rect class="service" x="1295" y="1325" width="390" height="130"/>
+  <text class="box-title" x="1325" y="1368">CaseSearchService</text>
+  <text class="box-text" x="1325" y="1402">历史案例检索</text>
+  <text class="small" x="1325" y="1428">关键词重叠匹配 analysis_cases</text>
+
+  <rect class="service" x="1295" y="1515" width="390" height="146"/>
+  <text class="box-title" x="1325" y="1558">ReportContextService</text>
+  <text class="box-text" x="1325" y="1592">整理给 LLM 的结构化事实</text>
+  <text class="small" x="1325" y="1620">build_micaps_context / build_nc_context</text>
+  <text class="small" x="1325" y="1646">build_evaluation_context</text>
+
+  <rect class="llm" x="1295" y="1735" width="390" height="150"/>
+  <text class="box-title" x="1325" y="1778">DeepSeek</text>
+  <text class="box-text" x="1325" y="1812">默认模型: deepseek-v4-flash</text>
+  <text class="small" x="1325" y="1840">读取 .env 或 METEO_LLM_ENV_FILE</text>
+  <text class="small" x="1325" y="1866">SPARK_KEY / SPARK_URL，不复制 key</text>
+
+  <rect class="db" x="1295" y="320" width="390" height="260"/>
+  <text class="box-title" x="1325" y="362">数据库与运行产物</text>
+  <text class="box-text" x="1325" y="400">SQLAlchemy + SQLite/PostgreSQL</text>
+  <text class="small" x="1325" y="432">sessions</text>
+  <text class="small" x="1325" y="460">uploaded_files</text>
+  <text class="small" x="1325" y="488">parse_results</text>
+  <text class="small" x="1325" y="516">evaluation_runs</text>
+  <text class="small" x="1325" y="544">reports / business_memories / analysis_cases</text>
+
+  <rect class="note" x="1295" y="650" width="390" height="150"/>
+  <text class="box-title" x="1325" y="692">复用旧项目代码</text>
+  <text class="box-text" x="1325" y="728">MICAPS、NetCDF、指标计算、数据库模型</text>
+  <text class="small" x="1325" y="756">没有重写核心气象业务逻辑</text>
+  <text class="small" x="1325" y="782">只是把 Dify 编排迁移成 LangGraph</text>
+
+  <rect class="db" x="1295" y="1945" width="390" height="112"/>
+  <text class="box-title" x="1325" y="1988">artifacts</text>
+  <text class="box-text" x="1325" y="2022">parse_result_id / evaluation_id / report_id</text>
+  <text class="small" x="1325" y="2048">case_results / llm_context，便于追踪调试</text>
+
+  <!-- Arrows API lane -->
+  <path class="arrow" d="M310 393 L310 465"/>
+  <path class="arrow" d="M310 597 L310 665"/>
+  <path class="arrow" d="M310 831 L310 900"/>
+  <path class="arrow" d="M505 974 C580 974 620 336 700 336"/>
+
+  <!-- Graph arrows -->
+  <path class="arrow-soft" d="M900 397 L900 460"/>
+  <path class="arrow" d="M900 586 L900 675"/>
+  <path class="arrow" d="M900 855 L900 940"/>
+  <text class="small" x="930" y="912">file</text>
+  <path class="arrow" d="M785 825 C650 950 650 1202 700 1202"/>
+  <text class="small" x="628" y="1045">evaluation</text>
+  <path class="arrow" d="M705 765 C620 765 620 1388 700 1388"/>
+  <text class="small" x="610" y="1170">general</text>
+  <path class="arrow" d="M900 1074 L900 1325"/>
+  <path class="arrow" d="M900 1269 L900 1325"/>
+  <path class="arrow" d="M900 1451 L900 1515"/>
+  <path class="arrow" d="M900 1657 L900 1735"/>
+
+  <!-- Service arrows -->
+  <path class="arrow" d="M1100 1007 L1295 984"/>
+  <path class="arrow" d="M1100 1202 L1295 1205"/>
+  <path class="arrow" d="M1100 1388 L1295 1390"/>
+  <path class="arrow" d="M1100 1586 L1295 1588"/>
+  <path class="arrow" d="M1100 1804 L1295 1810"/>
+
+  <path class="arrow-soft" d="M1490 1068 C1490 1088 1490 1108 1490 1130"/>
+  <path class="arrow-soft" d="M1490 1280 C1490 1300 1490 1310 1490 1325"/>
+  <path class="arrow-soft" d="M1490 1455 C1490 1485 1490 1500 1490 1515"/>
+  <path class="arrow-soft" d="M1490 1661 C1490 1690 1490 1710 1490 1735"/>
+
+  <path class="arrow-soft" d="M1490 580 C1490 610 1490 630 1490 650"/>
+  <path class="arrow-soft" d="M1490 1885 C1490 1914 1490 1928 1490 1945"/>
+
+  <!-- Response arrows -->
+  <path class="arrow" d="M1295 2000 C1110 2030 650 2030 505 1874"/>
+  <path class="arrow" d="M900 1873 C820 1945 605 1945 505 1874"/>
+  <path class="arrow" d="M310 1810 C310 1705 310 1540 310 1048"/>
+  <text class="small" x="150" y="1700">返回 answer + artifacts</text>
+
+  <!-- Legend -->
+  <rect class="note" x="80" y="2085" width="1660" height="70"/>
+  <rect class="api" x="110" y="2108" width="26" height="26"/>
+  <text class="small" x="145" y="2128">API 层</text>
+  <rect class="graph" x="250" y="2108" width="26" height="26"/>
+  <text class="small" x="285" y="2128">LangGraph 节点</text>
+  <rect class="service" x="465" y="2108" width="26" height="26"/>
+  <text class="small" x="500" y="2128">复用 service</text>
+  <rect class="db" x="665" y="2108" width="26" height="26"/>
+  <text class="small" x="700" y="2128">数据库/追踪产物</text>
+  <rect class="llm" x="925" y="2108" width="26" height="26"/>
+  <text class="small" x="960" y="2128">DeepSeek LLM</text>
+  <text class="small" x="1250" y="2128">核心变化：Dify 工作流节点 → LangGraph 代码节点</text>
+</svg>
